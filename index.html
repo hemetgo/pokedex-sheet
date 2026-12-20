@@ -14,9 +14,13 @@
     <link rel="shortcut icon" href="icon.svg?v=2" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon.svg?v=2">
     <title>Pokédex | Coleção</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://images.pokemontcg.io" crossorigin>
+    <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
-
         :root {
             --ink: #f5f7ff;
             --muted: #969fba;
@@ -136,11 +140,20 @@
             color: var(--ink);
             font: 15px 'DM Sans', sans-serif;
             background-color: var(--bg);
-            background-image: radial-gradient(circle at 8% 0%, var(--page-glow-a), transparent 31%), radial-gradient(circle at 92% 8%, var(--page-glow-b), transparent 29%), linear-gradient(180deg, rgba(255, 255, 255, .025), transparent 32%);
-            background-size: auto, auto, auto;
-            background-attachment: fixed;
-            background-repeat: no-repeat;
             min-height: 100vh;
+        }
+
+        /* Fundo fixo em camada própria: evita repintar a página inteira a cada scroll
+           (background-attachment: fixed é muito caro, principalmente no mobile). */
+        body::before {
+            background-image: radial-gradient(circle at 8% 0%, var(--page-glow-a), transparent 31%), radial-gradient(circle at 92% 8%, var(--page-glow-b), transparent 29%), linear-gradient(180deg, rgba(255, 255, 255, .025), transparent 32%);
+            background-repeat: no-repeat;
+            content: '';
+            inset: 0;
+            pointer-events: none;
+            position: fixed;
+            transform: translateZ(0);
+            z-index: -1;
         }
 
         .shell {
@@ -733,13 +746,6 @@
             contain: layout style;
         }
 
-        .region-loading {
-            color: var(--muted);
-            font-size: 12px;
-            grid-column: 1 / -1;
-            padding: 8px 0;
-        }
-
         .grid>.empty {
             grid-column: 1 / -1;
         }
@@ -841,7 +847,6 @@
 
         .card.not-caught {
             background: var(--missing-card-gradient);
-            filter: saturate(.4);
             opacity: .76;
         }
 
@@ -906,7 +911,6 @@
             max-height: 100%;
             max-width: 100%;
             object-fit: contain;
-            transition: transform .3s ease;
         }
 
         .card-visual img.pixel-art {
@@ -920,103 +924,44 @@
             opacity: .88;
         }
 
-        .grid-foil-layer {
-            display: block;
-        }
-
-        .no-global-foil .grid-foil-layer {
-            display: block;
-        }
-
-        .grid-foil-layer {
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            background: radial-gradient(ellipse 70% 48% at 50% 50%, rgba(255, 255, 255, .28), transparent 58%), linear-gradient(115deg, rgba(255, 70, 170, .13), rgba(255, 218, 92, .1) 22%, rgba(72, 235, 255, .15) 43%, rgba(116, 126, 255, .13) 62%, rgba(218, 92, 255, .12) 78%, rgba(255, 80, 170, .13));
-            background-size: 100% 100%, 270% 100%;
-            mix-blend-mode: normal;
-            opacity: .58;
-            pointer-events: none;
-            z-index: 3;
-            animation: foilShimmer 2.8s ease-in-out infinite alternate;
-        }
-
-        .grid-foil-layer {
-            display: none !important;
-        }
-
+        /* Brilho foil do grid: camada maior que a carta, animada só com transform
+           (roda no compositor, sem repaint) e pausada quando a carta está fora da tela. */
         .card.foil::before {
-            background: linear-gradient(135deg, rgba(255, 83, 198, .46), rgba(255, 83, 198, .12) 24%, rgba(73, 183, 255, .48) 48%, rgba(137, 93, 255, .42) 72%, rgba(255, 93, 201, .44)), linear-gradient(108deg, transparent 31%, rgba(255, 89, 211, .65) 44%, rgba(73, 224, 255, .65) 54%, transparent 68%);
-            background-size: 180% 180%, 260% 100%;
-            border-radius: inherit;
+            background: linear-gradient(135deg, rgba(255, 83, 198, .46), rgba(255, 83, 198, .12) 24%, rgba(73, 183, 255, .48) 48%, rgba(137, 93, 255, .42) 72%, rgba(255, 93, 201, .44)), linear-gradient(108deg, transparent 38%, rgba(255, 89, 211, .65) 46%, rgba(73, 224, 255, .65) 53%, transparent 61%);
             content: '';
-            inset: 0;
-            mix-blend-mode: normal;
+            height: 100%;
+            left: -100%;
             opacity: .38;
             pointer-events: none;
             position: absolute;
+            top: 0;
+            width: 300%;
             z-index: 3;
-            animation: gridCardFoil var(--foil-duration, 2.8s) ease-in-out infinite alternate;
+            animation: gridCardFoil var(--foil-duration, 2.8s) ease-in-out infinite alternate paused;
             animation-delay: var(--foil-delay, 0s);
+        }
+
+        .card.foil.is-visible::before {
+            animation-play-state: running;
+        }
+
+        body.modal-open .card.foil::before {
+            animation-play-state: paused;
         }
 
         @keyframes gridCardFoil {
             from {
-                background-position: 0 0, -35% 50%;
+                transform: translate3d(-28%, 0, 0);
             }
 
             to {
-                background-position: 100% 100%, 135% 50%;
+                transform: translate3d(28%, 0, 0);
             }
-        }
-
-        @media (hover: hover) and (pointer: fine) {
-            .card:hover {
-                animation: none;
-            }
-        }
-
-        @keyframes cardHoverShake {
-            0% {
-                transform: translate3d(0, 0, 0) rotate(0deg);
-            }
-
-            28% {
-                transform: translate3d(-1px, 0, 0) rotate(-.35deg);
-            }
-
-            56% {
-                transform: translate3d(1px, -1px, 0) rotate(.3deg);
-            }
-
-            78% {
-                transform: translate3d(-.5px, 0, 0) rotate(-.12deg);
-            }
-
-            100% {
-                transform: translate3d(0, 0, 0) rotate(0deg);
-            }
-        }
-
-        .card.foil.is-visible .grid-foil-layer {
-            opacity: .62;
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .grid-foil-layer {
+            .card.foil::before {
                 animation: none;
-                background-position: 0 0, 0 50%;
-            }
-
-        }
-
-        @keyframes foilShimmer {
-            0% {
-                background-position: 0 0, -35% 50%;
-            }
-
-            100% {
-                background-position: 0 0, 135% 50%;
             }
         }
 
@@ -1230,7 +1175,7 @@
             justify-content: center;
         }
 
-        .sheet-add-head > div {
+        .sheet-add-head>div {
             text-align: center;
         }
 
@@ -1408,7 +1353,11 @@
             padding-top: 20px;
         }
 
-        .manager-add > h3, .manager-add > p, .manager-add > form { display: none; }
+        .manager-add>h3,
+        .manager-add>p,
+        .manager-add>form {
+            display: none;
+        }
 
         .manager-add-trigger {
             align-items: center;
@@ -1435,7 +1384,10 @@
             transform: translateY(-1px);
         }
 
-        .manager-add-trigger svg { height: 18px; width: 18px; }
+        .manager-add-trigger svg {
+            height: 18px;
+            width: 18px;
+        }
 
         .sheet-help-button {
             align-items: center;
@@ -1453,13 +1405,30 @@
         }
 
         .sheet-help-button:hover,
-        .sheet-help-button:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+        .sheet-help-button:focus-visible {
+            border-color: var(--accent);
+            color: var(--accent);
+            outline: none;
+        }
 
-        .sheet-help-copy { color: var(--muted); font-size: 13px; line-height: 1.6; }
-        .sheet-help-copy p { margin: 0 0 12px; }
-        .sheet-help-copy p:last-child { margin-bottom: 0; }
+        .sheet-help-copy {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
 
-        #sheetAddModal, #sheetHelpModal { z-index: 100; }
+        .sheet-help-copy p {
+            margin: 0 0 12px;
+        }
+
+        .sheet-help-copy p:last-child {
+            margin-bottom: 0;
+        }
+
+        #sheetAddModal,
+        #sheetHelpModal {
+            z-index: 100;
+        }
 
         .manager-add h3 {
             font: 700 14px 'Space Grotesk';
@@ -1555,13 +1524,16 @@
             opacity: 0;
             pointer-events: none;
             position: fixed;
-            transition: opacity .25s ease;
+            transition: opacity .25s ease, visibility 0s linear .25s;
+            visibility: hidden;
             z-index: 100;
         }
 
         .modal-overlay.active {
             opacity: 1;
             pointer-events: auto;
+            transition-delay: 0s;
+            visibility: visible;
         }
 
         .modal-content {
@@ -1580,15 +1552,18 @@
             aspect-ratio: 2.5 / 3.5;
             position: relative;
             transform-style: preserve-3d;
-            will-change: transform;
             background: var(--modal-card-bg);
             overflow: hidden;
             touch-action: none;
             transition: none;
             --modal-foil-x: 50%;
             --modal-foil-y: 50%;
-            --modal-sheen-x: 50%;
+            --modal-sheen-shift: 0%;
             --modal-sheen-opacity: .62;
+        }
+
+        .modal-overlay.active .modal-card-3d {
+            will-change: transform;
         }
 
         .modal-card-3d.has-tcg {
@@ -1655,13 +1630,12 @@
             border-radius: 50%;
             content: '';
             bottom: -30%;
-            left: calc(var(--modal-sheen-x) - 32.5%);
+            left: 17.5%;
             top: -30%;
             filter: blur(5px);
             opacity: var(--modal-sheen-opacity);
             position: absolute;
-            transform: skewX(-18deg);
-            transition: left .12s ease-out, opacity .12s ease-out;
+            transform: translateX(var(--modal-sheen-shift)) skewX(-18deg);
             width: 65%;
         }
 
@@ -2030,7 +2004,7 @@
                     </button>
                 </div>
                 <p class="notice" id="cacheNotice">Carregando coleção...</p>
-                <p class="app-version">Versão 1.0</p>
+                <p class="app-version">Versão 1.1</p>
             </div>
         </section>
     </main>
@@ -2040,7 +2014,8 @@
             aria-describedby="sheetManagerDescription" tabindex="-1" onclick="event.stopPropagation()">
             <span id="sheetManagerDescription" class="sr-only">Escolha uma coleção salva ou cadastre outra.</span>
             <div class="sheet-manager-head">
-                <button class="sheet-help-button" type="button" onclick="openSheetHelp()" aria-label="Como funciona?">?</button>
+                <button class="sheet-help-button" type="button" onclick="openSheetHelp()"
+                    aria-label="Como funciona?">?</button>
                 <div>
                     <h2 id="sheetManagerTitle">Suas Pokédex</h2>
                     <p>Escolha uma coleção salva ou cadastre outra.</p>
@@ -2054,7 +2029,10 @@
             <div class="sheet-list" id="sheetList"></div>
             <div class="manager-add">
                 <button class="manager-add-trigger" type="button" onclick="openSheetAddModal()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"
+                        aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
                     <span>Adicionar nova planilha</span>
                 </button>
                 <h3>Adicionar nova planilha</h3>
@@ -2062,8 +2040,8 @@
                 <form class="sheet-form" onsubmit="registerSheet(event)">
                     <div class="setup-field">
                         <label for="legacyManagerSheetName">Nome da Pokédex</label>
-                        <input id="legacyManagerSheetName" name="sheetName" type="text" placeholder="Ex.: Cartas para trocar"
-                            maxlength="60" required>
+                        <input id="legacyManagerSheetName" name="sheetName" type="text"
+                            placeholder="Ex.: Cartas para trocar" maxlength="60" required>
                     </div>
                     <div class="setup-field">
                         <label for="legacyManagerSheetUrl">Link ou ID da planilha</label>
@@ -2081,31 +2059,48 @@
     </div>
 
     <div class="sheet-modal-overlay" id="sheetAddModal" onclick="closeSheetAddModal(event)" hidden>
-        <section class="sheet-manager" role="dialog" aria-modal="true" aria-labelledby="sheetAddTitle" tabindex="-1" onclick="event.stopPropagation()">
+        <section class="sheet-manager" role="dialog" aria-modal="true" aria-labelledby="sheetAddTitle" tabindex="-1"
+            onclick="event.stopPropagation()">
             <div class="sheet-manager-head sheet-add-head">
-                <div><h2 id="sheetAddTitle">Nova planilha</h2><p>Cadastre outra coleção para alternar entre elas.</p></div>
+                <div>
+                    <h2 id="sheetAddTitle">Nova planilha</h2>
+                    <p>Cadastre outra coleção para alternar entre elas.</p>
+                </div>
                 <button class="close-button" type="button" onclick="closeSheetAddModal()" aria-label="Fechar">×</button>
             </div>
             <form class="sheet-form" onsubmit="registerSheet(event)">
-                <div class="setup-field"><label for="managerSheetName">Nome da Pokédex</label><input id="managerSheetName" name="sheetName" type="text" placeholder="Ex.: Cartas para trocar" maxlength="60" required></div>
-                <div class="setup-field"><label for="managerSheetUrl">Link ou ID da planilha</label><input id="managerSheetUrl" name="sheetUrl" type="text" placeholder="Cole o link do Google Sheets" required></div>
+                <div class="setup-field"><label for="managerSheetName">Nome da Pokédex</label><input
+                        id="managerSheetName" name="sheetName" type="text" placeholder="Ex.: Cartas para trocar"
+                        maxlength="60" required></div>
+                <div class="setup-field"><label for="managerSheetUrl">Link ou ID da planilha</label><input
+                        id="managerSheetUrl" name="sheetUrl" type="text" placeholder="Cole o link do Google Sheets"
+                        required></div>
                 <button class="setup-button" type="submit">Salvar planilha</button>
-                <a class="example-sheet-button" href="https://docs.google.com/spreadsheets/d/1m4JDj-9ewalOs2OaaVzbQWtle72Qc2ciXkZ3yyL-BII/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">Abrir planilha de coleção exemplo ↗</a>
+                <a class="example-sheet-button"
+                    href="https://docs.google.com/spreadsheets/d/1m4JDj-9ewalOs2OaaVzbQWtle72Qc2ciXkZ3yyL-BII/edit?gid=0#gid=0"
+                    target="_blank" rel="noopener noreferrer">Abrir planilha de coleção exemplo ↗</a>
                 <p class="setup-status" id="managerStatus" aria-live="polite"></p>
             </form>
         </section>
     </div>
 
     <div class="sheet-modal-overlay" id="sheetHelpModal" onclick="closeSheetHelp(event)" hidden>
-        <section class="sheet-manager" role="dialog" aria-modal="true" aria-labelledby="sheetHelpTitle" tabindex="-1" onclick="event.stopPropagation()">
+        <section class="sheet-manager" role="dialog" aria-modal="true" aria-labelledby="sheetHelpTitle" tabindex="-1"
+            onclick="event.stopPropagation()">
             <div class="sheet-manager-head">
-                <div><h2 id="sheetHelpTitle">Como funcionam as planilhas?</h2></div>
+                <div>
+                    <h2 id="sheetHelpTitle">Como funcionam as planilhas?</h2>
+                </div>
                 <button class="close-button" type="button" onclick="closeSheetHelp()" aria-label="Fechar">×</button>
             </div>
             <div class="sheet-help-copy">
-                <p>Cadastre várias planilhas do Google Sheets e escolha qual coleção quer acompanhar. A selecionada monta sua Pokédex e fica salva apenas neste navegador.</p>
-                <p>A planilha exemplo mostra o formato esperado das colunas e alguns dados preenchidos. Use-a como modelo ou abra uma cópia para começar.</p>
-                <a class="example-sheet-button" href="https://docs.google.com/spreadsheets/d/1m4JDj-9ewalOs2OaaVzbQWtle72Qc2ciXkZ3yyL-BII/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">Abrir planilha de coleção exemplo ↗</a>
+                <p>Cadastre várias planilhas do Google Sheets e escolha qual coleção quer acompanhar. A selecionada
+                    monta sua Pokédex e fica salva apenas neste navegador.</p>
+                <p>A planilha exemplo mostra o formato esperado das colunas e alguns dados preenchidos. Use-a como
+                    modelo ou abra uma cópia para começar.</p>
+                <a class="example-sheet-button"
+                    href="https://docs.google.com/spreadsheets/d/1m4JDj-9ewalOs2OaaVzbQWtle72Qc2ciXkZ3yyL-BII/edit?gid=0#gid=0"
+                    target="_blank" rel="noopener noreferrer">Abrir planilha de coleção exemplo ↗</a>
             </div>
         </section>
     </div>
@@ -2156,14 +2151,22 @@
     <script>
         const SHEETS_KEY = 'dexviewer-sheets-v2';
         const ACTIVE_SHEET_KEY = 'dexviewer-active-sheet-v2';
-        const API_CACHE_KEY = 'dexviewer-pokeapi-v1';
+        const API_CACHE_KEY = 'dexviewer-pokeapi-v2';
+        const LEGACY_API_CACHE_KEY = 'dexviewer-pokeapi-v1';
         const ART_STYLE_KEY = 'dexviewer-art-style';
         const THEME_KEY = 'dexviewer-theme';
         const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
-        const IMAGE_CACHE_NAME = 'dex-img-cache-v1';
+        const SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+        const SPRITE_PATHS = {
+            pixel: id => `${id}.png`,
+            official: id => `other/official-artwork/${id}.png`,
+            home: id => `other/home/${id}.png`,
+            dream: id => `other/dream-world/${id}.svg`
+        };
 
         let pokemonData = [];
         let apiData = {};
+        let apiSavedAt = 0;
         let artStyle = localStorage.getItem(ART_STYLE_KEY) || 'pixel';
         let appTheme = ['dark', 'light'].includes(localStorage.getItem(THEME_KEY))
             ? localStorage.getItem(THEME_KEY)
@@ -2173,19 +2176,35 @@
         let sheetManagerReturnFocus = null;
         let sheetLoadVersion = 0;
         let isCurrentCardCaught = false;
-        let foilObserver = null;
         let gridRenderVersion = 0;
+        // Cartas já montadas, reaproveitadas entre buscas/filtros (chave: objeto do Pokémon).
+        let cardElementCache = new WeakMap();
+        const cardPokemon = new WeakMap();
+        const foilObserver = 'IntersectionObserver' in window
+            ? new IntersectionObserver(entries => {
+                entries.forEach(entry => entry.target.classList.toggle('is-visible', entry.isIntersecting));
+            }, { rootMargin: '100px 0px' })
+            : null;
 
-        async function cacheImage(url) {
-            if (!url || !('caches' in window)) return;
-            try {
-                const cache = await caches.open(IMAGE_CACHE_NAME);
-                const match = await cache.match(url);
-                if (!match) {
-                    const res = await fetch(url, { mode: 'no-cors' });
-                    await cache.put(url, res);
-                }
-            } catch (e) { }
+        function resetCardCache() {
+            cardElementCache = new WeakMap();
+            foilObserver?.disconnect();
+        }
+
+        // Versão leve da imagem da carta para o grid (a original, em alta, fica para o modal).
+        function getGridCardUrl(url) {
+            if (/^https:\/\/images\.pokemontcg\.io\/.+_hires\.png$/i.test(url)) return url.replace(/_hires\.png$/i, '.png');
+            if (/^https:\/\/images\.scrydex\.com\/.+\/large$/i.test(url)) return url.replace(/\/large$/i, '/medium');
+            return url;
+        }
+
+        function loadApiCache() {
+            localStorage.removeItem(LEGACY_API_CACHE_KEY);
+            const cached = readCache(API_CACHE_KEY);
+            if (!cached?.names) return;
+            apiSavedAt = cached.savedAt || 0;
+            apiData = {};
+            cached.names.forEach((name, index) => { if (name) apiData[index + 1] = { name }; });
         }
 
         function formatPokemonName(name) {
@@ -2649,13 +2668,11 @@
 
         async function loadPokedex() {
             if (!activeSheet) return;
-            let apiCache = null;
             let loadSucceeded = false;
             const loadVersion = ++sheetLoadVersion;
             const sheetAtStart = activeSheet;
-            const grid = document.getElementById('pokedexGrid');
             gridRenderVersion += 1;
-            if (foilObserver) foilObserver.disconnect();
+            resetCardCache();
             pokemonData = [];
             document.getElementById('search').value = '';
             document.getElementById('collectionFilter').value = 'ALL';
@@ -2671,8 +2688,6 @@
                 pokemonData = parseSheet(csvText);
                 if (!pokemonData.length) throw new Error('A planilha não contém linhas de dados válidas.');
 
-                apiCache = readCache(API_CACHE_KEY);
-                if (apiCache?.data) apiData = apiCache.data;
                 render();
                 loadSucceeded = true;
                 setCacheNotice(Date.now(), 'Planilha sincronizada com sucesso');
@@ -2685,7 +2700,7 @@
                 showToast(`Falha ao carregar: ${error.message}`);
             }
 
-            if (loadSucceeded && (!apiCache?.savedAt || Date.now() - apiCache.savedAt > CACHE_TTL)) syncPokeApi();
+            if (loadSucceeded && (!apiSavedAt || Date.now() - apiSavedAt > CACHE_TTL)) syncPokeApi();
         }
 
         function setCacheNotice(timestamp, label) {
@@ -2735,14 +2750,13 @@
         }
 
         function getPokemonImage(extra, style, id) {
-            const official = extra?.sprites?.official || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
-            const url = style === 'pixel' ? (extra?.sprites?.pixel || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`) : (extra?.sprites?.[style] || official);
-            return url;
+            return SPRITE_BASE + (SPRITE_PATHS[style] || SPRITE_PATHS.official)(id);
         }
 
         function changeArtStyle() {
             artStyle = document.getElementById('artStyle').value;
             localStorage.setItem(ART_STYLE_KEY, artStyle);
+            resetCardCache();
             filterGrid();
         }
 
@@ -2751,7 +2765,7 @@
         function filterGrid(debounced = false) {
             if (debounced) {
                 window.clearTimeout(filterGridTimer);
-                filterGridTimer = window.setTimeout(() => filterGrid(false), 90);
+                filterGridTimer = window.setTimeout(() => filterGrid(false), 150);
                 return;
             }
 
@@ -2767,192 +2781,133 @@
             renderGrid(filtered);
         }
 
-        const gridFoilCanvas = document.getElementById('gridFoilCanvas');
-        const gridFoilContext = gridFoilCanvas?.getContext('2d');
-        let gridFoilFrame = 0;
+        function createCardElement(p) {
+            const extra = apiData[p.id] || {};
+            const displayName = escapeHtml(formatPokemonName(extra.name || p.name));
+            const card = document.createElement('article');
+            const hasCard = !!p.cardUrl;
+            const isFoil = p.caught && p.foil;
+            const foilCorner = isFoil ? '<span class="foil-corner" aria-label="Carta foil">★ FOIL</span>' : '';
 
-        function drawGridFoilCanvas() {
-            gridFoilFrame = 0;
-            if (!gridFoilCanvas || !gridFoilContext || getComputedStyle(gridFoilCanvas).display === 'none') return;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            const width = window.innerWidth;
-            const height = window.innerHeight;
-            if (gridFoilCanvas.width !== width * dpr || gridFoilCanvas.height !== height * dpr) {
-                gridFoilCanvas.width = width * dpr;
-                gridFoilCanvas.height = height * dpr;
-                gridFoilCanvas.style.width = `${width}px`;
-                gridFoilCanvas.style.height = `${height}px`;
+            let cardClasses = `card ${p.caught ? 'caught' : 'not-caught'}`;
+            if (isFoil) cardClasses += ' foil';
+            if (hasCard) cardClasses += ' has-card';
+            card.className = cardClasses;
+
+            if (isFoil) {
+                const foilPhase = (p.id * 37) % 17;
+                card.style.setProperty('--foil-delay', `-${(foilPhase / 10).toFixed(2)}s`);
+                card.style.setProperty('--foil-duration', `${(2.55 + ((p.id * 13) % 9) / 10).toFixed(2)}s`);
             }
 
-            gridFoilContext.setTransform(dpr, 0, 0, dpr, 0, 0);
-            gridFoilContext.clearRect(0, 0, width, height);
-            document.querySelectorAll('#pokedexGrid .card.foil').forEach(card => {
-                const rect = card.getBoundingClientRect();
-                if (rect.bottom <= 0 || rect.top >= height) return;
-                const radius = Math.min(14, rect.width / 2, rect.height / 2);
-                const phase = (window.scrollY * .14) % (rect.width * 1.8) - rect.width * .9;
-                const gradient = gridFoilContext.createLinearGradient(
-                    rect.left - rect.width * .9 + phase,
-                    rect.top,
-                    rect.right + rect.width * .9 + phase,
-                    rect.bottom
-                );
-                gradient.addColorStop(0, 'rgba(255, 70, 170, .12)');
-                gradient.addColorStop(.18, 'rgba(255, 218, 92, .1)');
-                gradient.addColorStop(.36, 'rgba(72, 235, 255, .14)');
-                gradient.addColorStop(.5, 'rgba(255, 255, 255, .42)');
-                gradient.addColorStop(.62, 'rgba(116, 126, 255, .13)');
-                gradient.addColorStop(.8, 'rgba(218, 92, 255, .11)');
-                gradient.addColorStop(1, 'rgba(255, 80, 170, .12)');
-                gridFoilContext.save();
-                gridFoilContext.beginPath();
-                if (typeof gridFoilContext.roundRect === 'function') {
-                    gridFoilContext.roundRect(rect.left, rect.top, rect.width, rect.height, radius);
-                } else {
-                    const x = rect.left;
-                    const y = rect.top;
-                    const right = rect.right;
-                    const bottom = rect.bottom;
-                    gridFoilContext.moveTo(x + radius, y);
-                    gridFoilContext.lineTo(right - radius, y);
-                    gridFoilContext.quadraticCurveTo(right, y, right, y + radius);
-                    gridFoilContext.lineTo(right, bottom - radius);
-                    gridFoilContext.quadraticCurveTo(right, bottom, right - radius, bottom);
-                    gridFoilContext.lineTo(x + radius, bottom);
-                    gridFoilContext.quadraticCurveTo(x, bottom, x, bottom - radius);
-                    gridFoilContext.lineTo(x, y + radius);
-                    gridFoilContext.quadraticCurveTo(x, y, x + radius, y);
-                    gridFoilContext.closePath();
-                }
-                gridFoilContext.clip();
-                gridFoilContext.fillStyle = gradient;
-                gridFoilContext.fillRect(0, 0, width, height);
-                gridFoilContext.restore();
-            });
-        }
-
-        function queueGridFoilDraw() {
-            if (!gridFoilFrame) gridFoilFrame = requestAnimationFrame(drawGridFoilCanvas);
-        }
-
-        function observeVisibleFoils() {
-            if (foilObserver) foilObserver.disconnect();
-
-            const foilCards = document.querySelectorAll('#pokedexGrid .card.foil');
-            if (!('IntersectionObserver' in window)) {
-                foilCards.forEach(card => card.classList.add('is-visible'));
-                queueGridFoilDraw();
-                return;
+            const spriteUrl = getPokemonImage(extra, artStyle, p.id);
+            if (hasCard) {
+                card.innerHTML = `
+                    <div class="card-visual">
+                        <img class="tcg-img" src="${escapeHtml(getGridCardUrl(p.cardUrl))}" alt="${displayName}" loading="lazy" decoding="async" fetchpriority="low" onerror="this.onerror=null; this.src='${spriteUrl}';">
+                    </div>
+                    ${foilCorner}`;
+            } else {
+                const statusBadge = p.caught
+                    ? (p.foil ? '<span class="status foil-badge">★ Foil</span>' : '<span class="status caught">● Capturado</span>')
+                    : '<span class="status missing">○ Faltante</span>';
+                card.innerHTML = `
+                    <div class="card-top">
+                        <span class="number">#${String(p.id).padStart(3, '0')}</span>
+                        ${statusBadge}
+                    </div>
+                    <div class="card-visual"><img class="${artStyle === 'pixel' ? 'pixel-art' : ''}" src="${spriteUrl}" alt="${displayName}" loading="lazy" decoding="async" fetchpriority="low"></div>
+                    <div class="name">${displayName}</div>
+                    ${foilCorner}`;
             }
 
-            foilObserver = new IntersectionObserver(entries => {
-                entries.forEach(entry => {
-                    entry.target.classList.toggle('is-visible', entry.isIntersecting);
-                });
-            }, { threshold: 0 });
-
-            foilCards.forEach(card => foilObserver.observe(card));
-            queueGridFoilDraw();
+            cardPokemon.set(card, p);
+            return card;
         }
+
+        function getCardElement(p) {
+            let card = cardElementCache.get(p);
+            if (!card) {
+                card = createCardElement(p);
+                cardElementCache.set(p, card);
+            }
+            return card;
+        }
+
+        // Um único listener para todas as cartas, em vez de um por carta.
+        document.getElementById('pokedexGrid').addEventListener('click', event => {
+            const card = event.target.closest('.card');
+            const p = card && cardPokemon.get(card);
+            if (!p) return;
+            const extra = apiData[p.id] || {};
+            openModal(p, formatPokemonName(extra.name || p.name), extra);
+        });
+
+        const scheduleIdle = window.requestIdleCallback
+            ? callback => requestIdleCallback(callback, { timeout: 60 })
+            : callback => setTimeout(callback, 16);
 
         function renderGrid(list) {
             const grid = document.getElementById('pokedexGrid');
             const renderVersion = ++gridRenderVersion;
-            grid.innerHTML = list.length ? '' : '<div class="empty">Nenhum Pokémon encontrado com esses filtros.</div>';
 
             if (!list.length) {
-                observeVisibleFoils();
+                grid.innerHTML = '<div class="empty">Nenhum Pokémon encontrado com esses filtros.</div>';
                 return;
             }
 
-            const grouped = list.reduce((groups, pokemon) => {
+            const grouped = new Map();
+            list.forEach(pokemon => {
                 const region = pokemon.collection || 'Sem coleção';
-                (groups[region] ||= []).push(pokemon);
-                return groups;
-            }, {});
+                if (!grouped.has(region)) grouped.set(region, []);
+                grouped.get(region).push(pokemon);
+            });
 
-            const regions = Object.keys(grouped);
+            const fragment = document.createDocumentFragment();
+            const jobs = [];
             const normalizeCollection = collection => collection.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-            regions.forEach((region, regionIndex) => {
+            grouped.forEach((items, region) => {
                 const section = document.createElement('section');
                 const regionId = `collection-${normalizeCollection(region).replace(/[^a-z0-9]+/g, '-')}`;
                 section.className = 'region-section';
                 section.setAttribute('aria-labelledby', regionId);
                 section.innerHTML = `
                     <div class="region-heading">
-                        <h3 id="${regionId}">${region}</h3>
-                        <span>${grouped[region].length} ${grouped[region].length === 1 ? 'Pokémon' : 'Pokémon'}</span>
+                        <h3 id="${regionId}">${escapeHtml(region)}</h3>
+                        <span>${items.length} Pokémon</span>
                     </div>
-                    <div class="region-grid"><div class="region-loading">Carregando...</div></div>
-                `;
-                const regionGrid = section.querySelector('.region-grid');
-                grid.appendChild(section);
-
-                const renderRegionCards = () => {
-                    if (renderVersion !== gridRenderVersion) return;
-                    regionGrid.innerHTML = '';
-                    grouped[region].forEach(p => {
-                        const extra = apiData[p.id] || {};
-                        const displayName = formatPokemonName(extra.name || p.name);
-                        const card = document.createElement('article');
-
-                        const hasCard = !!p.cardUrl;
-                        const foilLayer = p.caught && p.foil ? '<span class="grid-foil-layer" aria-hidden="true"></span>' : '';
-                        const foilCorner = p.caught && p.foil ? '<span class="foil-corner" aria-label="Carta foil">★ FOIL</span>' : '';
-
-                        let cardClasses = `card ${p.caught ? 'caught' : 'not-caught'}`;
-                        if (p.caught && p.foil) cardClasses += ' foil';
-                        if (hasCard) cardClasses += ' has-card';
-                        card.className = cardClasses;
-
-                        if (p.caught && p.foil) {
-                            const foilPhase = (p.id * 37) % 17;
-                            card.style.setProperty('--foil-delay', `-${(foilPhase / 10).toFixed(2)}s`);
-                            card.style.setProperty('--foil-duration', `${(2.55 + ((p.id * 13) % 9) / 10).toFixed(2)}s`);
-                        }
-
-                        card.onclick = () => openModal(p, displayName, extra);
-
-                        if (hasCard) {
-                            const fallbackCardImage = getPokemonImage(extra, artStyle, p.id);
-                            card.innerHTML = `
-                        <div class="card-visual">
-                            <img class="tcg-img" src="${p.cardUrl}" alt="${displayName}" loading="lazy" decoding="async" fetchpriority="low" onerror="this.onerror=null; this.src='${fallbackCardImage}';">
-                            ${foilLayer}
-                        </div>
-                        ${foilCorner}
-                    `;
-                        } else {
-                            let visualHTML = `<div class="card-visual"><img class="${artStyle === 'pixel' ? 'pixel-art' : ''}" src="${getPokemonImage(extra, artStyle, p.id)}" alt="${displayName}" loading="lazy" decoding="async" fetchpriority="low">${foilLayer}</div>`;
-
-                            let statusBadge = p.caught
-                                ? (p.foil ? '<span class="status foil-badge">★ Foil</span>' : '<span class="status caught">● Capturado</span>')
-                                : '<span class="status missing">○ Faltante</span>';
-
-                            card.innerHTML = `
-                        <div class="card-top">
-                            <span class="number">#${String(p.id).padStart(3, '0')}</span>
-                            ${statusBadge}
-                        </div>
-                        ${visualHTML}
-                        <div class="name">${displayName}</div>
-                        ${foilCorner}
-                    `;
-                        }
-                        regionGrid.appendChild(card);
-                    });
-                    observeVisibleFoils();
-                };
-
-                if (regionIndex === 0) {
-                    renderRegionCards();
-                } else if ('requestIdleCallback' in window) {
-                    requestIdleCallback(renderRegionCards, { timeout: 250 });
-                } else {
-                    setTimeout(renderRegionCards, 0);
-                }
+                    <div class="region-grid"></div>`;
+                fragment.appendChild(section);
+                jobs.push({ target: section.querySelector('.region-grid'), items, index: 0 });
             });
+
+            grid.replaceChildren(fragment);
+
+            // Monta as cartas em lotes curtos para não travar a thread principal:
+            // o primeiro lote sai na hora, o resto entra nos intervalos livres.
+            const pump = (minCards) => {
+                if (renderVersion !== gridRenderVersion) return;
+                const start = performance.now();
+                let count = 0;
+                while (jobs.length) {
+                    const job = jobs[0];
+                    const batch = document.createDocumentFragment();
+                    while (job.index < job.items.length) {
+                        const card = getCardElement(job.items[job.index++]);
+                        batch.appendChild(card);
+                        if (foilObserver && card.classList.contains('foil')) foilObserver.observe(card);
+                        count += 1;
+                        if (count >= minCards && performance.now() - start > 10) break;
+                    }
+                    job.target.appendChild(batch);
+                    if (job.index >= job.items.length) jobs.shift();
+                    if (count >= minCards && performance.now() - start > 10) break;
+                }
+                if (jobs.length) scheduleIdle(() => pump(1));
+            };
+
+            pump(48);
         }
 
         function updateStats() {
@@ -2998,25 +2953,19 @@
             try {
                 const listRes = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');
                 const listData = await listRes.json();
+                const names = listData.results.map(item => item.name);
                 const newApiData = {};
+                names.forEach((name, index) => { newApiData[index + 1] = { name }; });
 
-                listData.results.forEach((item, index) => {
-                    const id = index + 1;
-                    newApiData[id] = {
-                        name: item.name,
-                        sprites: {
-                            pixel: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`,
-                            official: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`,
-                            home: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${id}.png`,
-                            dream: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/dream-world/${id}.svg`
-                        }
-                    };
-                });
-
+                const namesChanged = names.some((name, index) => apiData[index + 1]?.name !== name);
                 apiData = newApiData;
-                writeCache(API_CACHE_KEY, { savedAt: Date.now(), data: apiData });
-                setCacheNotice(Date.now(), 'PokéAPI atualizada');
-                render();
+                apiSavedAt = Date.now();
+                writeCache(API_CACHE_KEY, { savedAt: apiSavedAt, names });
+                setCacheNotice(apiSavedAt, 'PokéAPI atualizada');
+                if (namesChanged) {
+                    resetCardCache();
+                    render();
+                }
             } catch (e) {
                 console.error(e);
                 document.getElementById('cacheNotice').textContent = 'Aviso: PokéAPI indisponível, usando dados da planilha.';
@@ -3059,7 +3008,7 @@
             modalFoilLayer.style.opacity = isFoil ? '' : '0';
             modalCard3D.style.setProperty('--modal-foil-x', '50%');
             modalCard3D.style.setProperty('--modal-foil-y', '50%');
-            modalCard3D.style.setProperty('--modal-sheen-x', '50%');
+            modalCard3D.style.setProperty('--modal-sheen-shift', '0%');
             modalCard3D.style.setProperty('--modal-sheen-opacity', '.62');
 
             if (pokemon.cardUrl) {
@@ -3089,11 +3038,13 @@
         function closeModal(e) {
             if (e && modalCard3D.contains(e.target)) return;
             modal.classList.remove('active');
+            if (modalFrame) cancelAnimationFrame(modalFrame);
+            modalFrame = 0;
             modalCard3D.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
             modalFoilLayer.style.opacity = '0';
             modalCard3D.style.setProperty('--modal-foil-x', '50%');
             modalCard3D.style.setProperty('--modal-foil-y', '50%');
-            modalCard3D.style.setProperty('--modal-sheen-x', '50%');
+            modalCard3D.style.setProperty('--modal-sheen-shift', '0%');
             modalCard3D.style.setProperty('--modal-sheen-opacity', '.62');
             document.body.classList.remove('modal-open');
             modalRect = null;
@@ -3129,10 +3080,13 @@
             modalCard3D.style.transform = `perspective(1000px) rotateX(${modalCurrentX}deg) rotateY(${modalCurrentY}deg)`;
             modalCard3D.style.setProperty('--modal-foil-x', `${clamp(50 + modalCurrentY * 3.4, 10, 90)}%`);
             modalCard3D.style.setProperty('--modal-foil-y', `${clamp(50 - modalCurrentX * 3.4, 10, 90)}%`);
-            modalCard3D.style.setProperty('--modal-sheen-x', `${clamp(50 + modalCurrentY * 4.5, 8, 92)}%`);
+            // Deslocamento do brilho em % da própria faixa (65% da carta), via transform (sem relayout).
+            const sheenX = clamp(50 + modalCurrentY * 4.5, 8, 92);
+            modalCard3D.style.setProperty('--modal-sheen-shift', `${((sheenX - 50) / .65).toFixed(2)}%`);
             modalCard3D.style.setProperty('--modal-sheen-opacity', `${clamp(.42 + (Math.abs(modalCurrentX) + Math.abs(modalCurrentY)) * .018, .42, .72)}`);
             const settled = Math.abs(modalTargetX - modalCurrentX) < .02 && Math.abs(modalTargetY - modalCurrentY) < .02 && Math.abs(modalVelocityX) < .02 && Math.abs(modalVelocityY) < .02;
-            if (!settled || modalTargetX !== 0 || modalTargetY !== 0) modalFrame = requestAnimationFrame(paintModalCard);
+            // Só continua o loop enquanto a carta ainda está se movendo; novos movimentos do ponteiro reagendam.
+            if (!settled) modalFrame = requestAnimationFrame(paintModalCard);
         }
 
         function queueModalCardPoint(e) {
@@ -3183,6 +3137,7 @@
         applyTheme(appTheme, false);
         document.getElementById('themeStyle').value = appTheme;
         document.getElementById('artStyle').value = artStyle;
+        loadApiCache();
         initializeSheets();
 
         if ('serviceWorker' in navigator) {
